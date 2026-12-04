@@ -53,3 +53,4 @@ venv/
 # CI
 dist/
 public/
+.env
