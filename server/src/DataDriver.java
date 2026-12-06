@@ -13,4 +13,5 @@ public interface DataDriver {
 
     public String getConfig(String moduleKey);
 
+    public void setModuleStatus(String key, String online);
 }

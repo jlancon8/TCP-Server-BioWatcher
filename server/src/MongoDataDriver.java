@@ -3,6 +3,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import com.mongodb.client.model.Filters;
+import com.mongodb.client.model.Updates;
 import org.bson.Document;
 
 import com.mongodb.client.MongoClient;
@@ -124,5 +126,20 @@ public class MongoDataDriver implements DataDriver {
             return "ERR invalid module key";
         }
         return "OK interval: " + module.getSendInterval();
+    }
+
+    // set the status of a module and refresh its last seen date
+    public synchronized void setModuleStatus(String moduleKey, String status) {
+        try {
+            modules.updateOne(
+                    Filters.eq("key", moduleKey),
+                    Updates.combine(
+                            Updates.set("status", status),
+                            Updates.set("lastSeen", new java.util.Date())
+                    )
+            );
+        } catch (Exception e) {
+            System.err.println("cannot update status of module: " + e.getMessage());
+        }
     }
 }

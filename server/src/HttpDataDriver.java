@@ -1,3 +1,10 @@
+/*
+ * HttpDataDriver.java
+ *
+ * access to the data through the node api (http + json).
+ * every api answer looks like {"error": 0, "data": ...}: error is 0 when everything
+ */
+
 import org.bson.Document;
 
 import java.net.*;
@@ -5,10 +12,14 @@ import java.net.http.*;
 import java.net.http.HttpResponse.*;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.List;
 
 
 public class HttpDataDriver implements DataDriver {
+
+    // an api call must never block the server threads for long (the methods are synchronized)
+    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(5);
 
     private HttpClient client;
     private String apiURL;
@@ -18,7 +29,6 @@ public class HttpDataDriver implements DataDriver {
         this.apiURL = apiURL;
         client = HttpClient.newHttpClient();
         this.serviceSecret = System.getenv("BIOWATCHER_API_KEY");
-        System.out.println(serviceSecret);
     }
 
     public boolean init() {
@@ -34,6 +44,11 @@ public class HttpDataDriver implements DataDriver {
     }
 
     private Document postRequest(String route, String payload) {
+        return jsonRequest("POST", route, payload);
+    }
+
+    // send a json body with the given http method and return the parsed api answer
+    private Document jsonRequest(String method, String route, String payload) {
 
         if (serviceSecret == null || serviceSecret.isBlank()) {
             System.err.println("BIOWATCHER_API_KEY is not configured");
@@ -42,9 +57,10 @@ public class HttpDataDriver implements DataDriver {
 
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(this.apiURL + route))
+                .timeout(REQUEST_TIMEOUT)
                 .header("Content-Type", "application/json")
                 .header("X-API-KEY", serviceSecret)
-                .POST(HttpRequest.BodyPublishers.ofString(payload))
+                .method(method, HttpRequest.BodyPublishers.ofString(payload))
                 .build();
 
         try {
@@ -65,21 +81,33 @@ public class HttpDataDriver implements DataDriver {
     }
 
     private Document getRequest(String route) {
-        Document doc = null;
-        HttpRequest request = HttpRequest.newBuilder()
+
+        HttpRequest.Builder builder = HttpRequest.newBuilder()
                 .uri(URI.create(apiURL + route))
-                .GET()
-                .build();
+                .timeout(REQUEST_TIMEOUT)
+                .GET();
+
+        // same service key as the post requests
+        if (serviceSecret != null && !serviceSecret.isBlank()) {
+            builder.header("X-API-KEY", serviceSecret);
+        }
+
         try {
-            HttpResponse<String> response = client.send(request, BodyHandlers.ofString());
+            HttpResponse<String> response =
+                    client.send(builder.build(), BodyHandlers.ofString());
+
             System.out.println(response.body());
-            doc = Document.parse(response.body());
+
+            return Document.parse(response.body());
+
         } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
             return null;
-        } catch (IOException e) {
+
+        } catch (IOException | org.bson.json.JsonParseException e) {
+            // api unreachable, timeout, or an answer that is not json (proxy error page...)
             return null;
         }
-        return doc;
     }
 
     public synchronized String autoRegisterModule(String uc, List<String> chipsets, double longitude, double latitude) {
@@ -136,15 +164,46 @@ public class HttpDataDriver implements DataDriver {
         return "OK";
     }
 
+    // get the send interval of a module, formatted like the firmware expects it
     public synchronized String getConfig(String moduleKey) {
         String key = URLEncoder.encode(moduleKey, StandardCharsets.UTF_8);
         Document doc = getRequest("/modules/config?key=" + key);
         if (doc == null) {
             return "ERR cannot join the API";
         }
+
+        // an unknown key must give exactly "ERR invalid module key": the firmware
+        // registers the module again only on this message
         String err = checkError(doc);
         if (err != null) return err;
+
         Document data = (Document) doc.get("data");
-        return "OK " + data.getInteger("sendInterval");
+        Object interval = (data == null) ? null : data.get("sendInterval");
+
+        if (!(interval instanceof Number)) {
+            return "ERR invalid configuration";
+        }
+
+        // the firmware expects exactly "OK interval:<seconds>"
+        return "OK interval:" + ((Number) interval).intValue();
+    }
+
+    // set the status of a module ("online" or "offline") and refresh its last seen date
+    // a failure is only logged: it must never break the connection of the module
+    @Override
+    public synchronized void setModuleStatus(String moduleKey, String status) {
+        String payload = "{\"moduleKey\": \"" + moduleKey + "\", \"status\": \"" + status + "\"}";
+
+        Document doc = jsonRequest("PATCH", "/modules/status", payload);
+
+        if (doc == null) {
+            System.err.println("cannot update module status: cannot join the API");
+            return;
+        }
+
+        String err = checkError(doc);
+        if (err != null) {
+            System.err.println("cannot update module status: " + err);
+        }
     }
 }
