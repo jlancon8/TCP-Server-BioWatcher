@@ -111,16 +111,31 @@ class ThreadServer extends Thread {
         ps.println(answer);
     }
 
+
     protected void requestStoreMeasure(String[] params) throws IOException {
         System.out.println("processing request STORE MEASURE");
 
-        if (params.length != 5) {
+        String answer;
+
+        if (params.length == 4) {
+            // add the current server date
+            String date = java.time.LocalDateTime.now().toString();
+
+            answer = exchanger.getHttpDriver().saveMeasure(
+                    params[1], date, params[2], params[3]
+            );
+
+        } else if (params.length == 5) {
+            // use the date provided by the client
+            answer = exchanger.getHttpDriver().saveMeasure(
+                    params[1], params[2], params[3], params[4]
+            );
+
+        } else {
             ps.println("ERR invalid number of parameters");
             return;
         }
-        // (un)comment to choose direct mongo access or through the node API
-        //String answer = exchanger.getMongoDriver().saveMeasure(params[1], params[2], params[3], params[4]);
-        String answer = exchanger.getHttpDriver().saveMeasure(params[1], params[2], params[3], params[4]);
+
         System.out.println(answer);
         ps.println(answer);
     }
