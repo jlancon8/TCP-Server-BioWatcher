@@ -43,7 +43,7 @@ Feature: Driver HTTP vers l'API Node
       {"error":0,"status":200,"data":{"sendInterval":30}}
       """
     When le driver HTTP demande la config de la clé "a b&c"
-    Then le driver répond "OK 30"
+    Then le driver répond "OK interval:30"
     And la fausse API a reçu la requête "GET /api/modules/config?key=a+b%26c"
 
   Scenario: une API injoignable donne une erreur explicite

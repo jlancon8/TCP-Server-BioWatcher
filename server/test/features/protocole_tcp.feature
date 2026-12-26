@@ -42,11 +42,11 @@ Feature: Protocole TCP du serveur de centralisation
     And la base a reçu uniquement l'appel "saveAnalysis smoke 2026-11-04T19:51:27 1"
     And l'API n'a reçu aucun appel
 
-  Scenario: GETCONFIG va directement en base
-    Given la base répond "OK 60"
+  Scenario: GETCONFIG passe par l'API
+    Given l'API répond "OK interval:60"
     When le client envoie "GETCONFIG key-1"
-    Then le serveur répond "OK 60"
-    And la base a reçu uniquement l'appel "getConfig key-1"
+    Then le serveur répond "OK interval:60"
+    And la base n'a reçu aucun appel
 
   Scenario Outline: le nombre de paramètres est vérifié
     When le client envoie "<commande>"
@@ -56,7 +56,7 @@ Feature: Protocole TCP du serveur de centralisation
 
     Examples:
       | commande                           |
-      | STOREMEASURE temperature 23.1 key-1 |
+      | STOREMEASURE temperature 23.1      |
       | STOREANALYSIS smoke 1              |
       | GETCONFIG                          |
       | GETCONFIG a b                      |

@@ -36,4 +36,12 @@ class FakeDataDriver implements DataDriver {
         calls.add("getConfig " + moduleKey);
         return answer;
     }
+
+    // gardé à part de "calls" : les scénarios comptent seulement les commandes du protocole
+    final List<String> statuses = new ArrayList<>();
+
+    @Override
+    public synchronized void setModuleStatus(String key, String online) {
+        statuses.add(key + " " + online);
+    }
 }
