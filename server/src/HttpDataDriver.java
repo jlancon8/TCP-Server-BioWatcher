@@ -206,4 +206,21 @@ public class HttpDataDriver implements DataDriver {
             System.err.println("cannot update module status: " + err);
         }
     }
+
+    @Override
+    public synchronized void createModuleOfflineAlert(String moduleKey) {
+        String payload = "{\"moduleKey\":\"" + moduleKey + "\"}";
+
+        Document doc = jsonRequest("POST", "/alerts/offline-alert", payload);
+
+        if (doc == null) {
+            System.err.println("cannot create module offline alert: cannot join the API");
+            return;
+        }
+
+        String err = checkError(doc);
+        if (err != null) {
+            System.err.println("cannot create module offline alert: " + err);
+        }
+    }
 }

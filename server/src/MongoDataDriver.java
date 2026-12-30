@@ -142,4 +142,8 @@ public class MongoDataDriver implements DataDriver {
             System.err.println("cannot update status of module: " + e.getMessage());
         }
     }
+
+    public synchronized void createModuleOfflineAlert(String moduleKey) {
+        System.out.println("Creating offline alert for module: " + moduleKey);
+    }
 }

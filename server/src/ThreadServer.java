@@ -263,6 +263,7 @@ class ThreadServer extends Thread {
 
         if (activeModules.remove(moduleKey, this)) {
             exchanger.getHttpDriver().setModuleStatus(moduleKey, "offline");
+            exchanger.getHttpDriver().createModuleOfflineAlert(moduleKey);
         }
 
         moduleKey = null;
