@@ -4,6 +4,7 @@ import java.util.List;
 class FakeDataDriver implements DataDriver {
 
     final List<String> calls = new ArrayList<>();
+    final List<String> offlineAlerts = new ArrayList<>();
     String answer = "OK";
     boolean initResult = true;
 
@@ -43,5 +44,11 @@ class FakeDataDriver implements DataDriver {
     @Override
     public synchronized void setModuleStatus(String key, String online) {
         statuses.add(key + " " + online);
+    }
+
+    // hors de "calls", qui ne contient que les commandes du protocole
+    @Override
+    public synchronized void createModuleOfflineAlert(String moduleKey) {
+        offlineAlerts.add(moduleKey);
     }
 }

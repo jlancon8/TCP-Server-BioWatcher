@@ -1,4 +1,6 @@
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -103,19 +105,25 @@ public class MongoDataDriver implements DataDriver {
         return "OK "+m.getName()+","+m.getShortName()+","+m.getKey();
     }
 
+    // the protocol sends local dates without zone: they are in the time zone of the server (TZ),
+    // like the dates sent to the api. Storing them directly would shift them by the UTC offset
+    private static Instant toInstant(String date) {
+        return LocalDateTime.parse(date).atZone(ZoneId.systemDefault()).toInstant();
+    }
+
     public synchronized String saveMeasure(String type, String date, String value, String moduleKey) {
 
         ObjectId idModule = getModuleId(moduleKey);
         if (idModule == null) {
             return "ERR invalid module key";
         }
-        Measure m = new Measure(type, LocalDateTime.parse(date), value, idModule);
+        Measure m = new Measure(type, toInstant(date), value, idModule);
         measures.insertOne(m);
         return "OK";
     }
 
     public synchronized String saveAnalysis(String type, String date, String value) {
-        Measure m = new Measure(type, LocalDateTime.parse(date), value, null);
+        Measure m = new Measure(type, toInstant(date), value, null);
         measures.insertOne(m);
         return "OK";
     }

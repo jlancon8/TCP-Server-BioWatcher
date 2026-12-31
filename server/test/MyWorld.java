@@ -32,7 +32,6 @@ public class MyWorld {
 
     MongoClient mongoClient;
     MongoDatabase db;
-    String moduleKey;
     String analysisType;
 
     void startServer(DataDriver httpDriver, DataDriver mongoDriver) throws Exception {

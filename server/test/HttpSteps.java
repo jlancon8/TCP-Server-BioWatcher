@@ -24,6 +24,11 @@ public class HttpSteps {
         world.startFakeApi();
     }
 
+    @Given("un serveur TCP branché sur cette API")
+    public void startServerOnFakeApi() throws Exception {
+        world.startServer(world.httpDriver, world.mongo);
+    }
+
     @Given("la fausse API répond avec le JSON :")
     public void fakeApiAnswers(String json) {
         world.nextResponse = json.trim();

@@ -1,11 +1,13 @@
 import com.mongodb.client.MongoClients;
+import io.cucumber.java.After;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import org.bson.Document;
 import org.junit.jupiter.api.Assumptions;
 
-import java.util.List;
+import java.time.Instant;
+import java.util.TimeZone;
 import java.util.UUID;
 
 import static com.mongodb.client.model.Filters.eq;
@@ -14,6 +16,8 @@ import static org.junit.jupiter.api.Assertions.*;
 public class MongoSteps {
 
     private final MyWorld world;
+    // fuseau de la JVM avant un scénario qui le change
+    private TimeZone previousZone;
 
     public MongoSteps(MyWorld world) {
         this.world = world;
@@ -32,38 +36,10 @@ public class MongoSteps {
         world.startServer(world.http, mongoDriver);
     }
 
-    @Given("un module existe en base avec un intervalle d'envoi de {int}")
-    public void moduleExists(int interval) {
-        world.moduleKey = UUID.randomUUID().toString();
-        world.db.getCollection("modules").insertOne(new Document("name", "it module")
-                .append("shortName", "it").append("key", world.moduleKey).append("uc", "esp32")
-                .append("chipsets", List.of()).append("sendInterval", interval));
-    }
-
-    @When("le client demande la config de ce module")
-    public void getConfig() throws Exception {
-        world.lastAnswer = world.send("GETCONFIG " + world.moduleKey);
-    }
-
-    @When("le client demande la config d'une clé inconnue")
-    public void getConfigUnknown() throws Exception {
-        world.lastAnswer = world.send("GETCONFIG " + UUID.randomUUID());
-    }
-
     @When("le client stocke une analyse unique de valeur {string}")
     public void storeAnalysis(String value) throws Exception {
         world.analysisType = "it-analysis-" + UUID.randomUUID();
         world.lastAnswer = world.send("STOREANALYSIS " + world.analysisType + " 2026-11-04T19:51:27 " + value);
-    }
-
-    @Then("la réponse du serveur commence par {string}")
-    public void answerStartsWith(String prefix) {
-        assertTrue(world.lastAnswer.startsWith(prefix), world.lastAnswer);
-    }
-
-    @Then("la réponse du serveur contient {string}")
-    public void answerContains(String text) {
-        assertTrue(world.lastAnswer.contains(text), world.lastAnswer);
     }
 
     @Then("la mesure est enregistrée en base avec la valeur {string}")
@@ -71,5 +47,31 @@ public class MongoSteps {
         Document stored = world.db.getCollection("measures").find(eq("type", world.analysisType)).first();
         assertNotNull(stored, "la mesure doit être en base");
         assertEquals(value, stored.getString("value"));
+    }
+
+    @Given("le serveur est à l'heure de {string}")
+    public void serverZone(String zone) {
+        previousZone = TimeZone.getDefault();
+        TimeZone.setDefault(TimeZone.getTimeZone(zone));
+    }
+
+    @After
+    public void restoreZone() {
+        if (previousZone != null) {
+            TimeZone.setDefault(previousZone);
+        }
+    }
+
+    @When("le client stocke une analyse datée du {string}")
+    public void storeAnalysisAt(String date) throws Exception {
+        world.analysisType = "it-analysis-" + UUID.randomUUID();
+        world.lastAnswer = world.send("STOREANALYSIS " + world.analysisType + " " + date + " 1");
+    }
+
+    @Then("la mesure est enregistrée en base à l'instant {string}")
+    public void measureStoredAt(String instant) {
+        Document stored = world.db.getCollection("measures").find(eq("type", world.analysisType)).first();
+        assertNotNull(stored, "la mesure doit être en base");
+        assertEquals(Instant.parse(instant), stored.getDate("date").toInstant());
     }
 }

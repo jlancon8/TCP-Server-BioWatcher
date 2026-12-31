@@ -66,7 +66,7 @@ mvn clean test
 ```
 
 Résultat attendu : les scénarios défilent dans la console (`Given` / `When` / `Then`), puis `BUILD SUCCESS`.
-La ligne `Tests run: 22` compte les 22 scénarios. Les 3 scénarios `@mongo` apparaissent en **Skipped** (le chiffre
+La ligne `Tests run: 27` compte les 27 scénarios (exemples des `Scenario Outline` compris). Les 3 scénarios `@mongo` apparaissent en **Skipped** (le chiffre
 peut être doublé sur la ligne `-- in RunCucumberTest`, le bon total est celui du bloc `Results`) :
 c'est normal, `MONGO_URL` n'est pas défini.
 
@@ -96,6 +96,8 @@ docker stop mongo-test && docker rm mongo-test
 ```
 
 Notes :
+- Les scénarios du driver HTTP exigent la variable `BIOWATCHER_API_KEY` (n'importe quelle valeur, ex. `cle-de-test`) :
+  sans elle, ils échouent avec `ERR cannot join the API`.
 - `-Drevision=...` est facultatif en local : le `pom.xml` a une valeur par défaut (`0.1.0-SNAPSHOT`).
 - Si `MONGO_URL` est défini mais que Mongo n'est pas lancé, les scénarios `@mongo` **échouent** (ils ne sont plus skipped).
 - Depuis IntelliJ (bouton ▶), la variable se règle dans Run > Edit Configurations > Environment variables.

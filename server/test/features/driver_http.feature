@@ -46,6 +46,26 @@ Feature: Driver HTTP vers l'API Node
     Then le driver répond "OK interval:30"
     And la fausse API a reçu la requête "GET /api/modules/config?key=a+b%26c"
 
+  Scenario: GETCONFIG d'un client TCP renvoie l'intervalle donné par l'API
+    Given un serveur TCP branché sur cette API
+    And la fausse API répond avec le JSON :
+      """
+      {"error":0,"status":200,"data":{"sendInterval":42}}
+      """
+    When le client envoie "GETCONFIG key-1"
+    Then le serveur répond "OK interval:42"
+    And la base n'a reçu aucun appel
+
+  Scenario: GETCONFIG d'un client TCP avec une clé inconnue échoue
+    Given un serveur TCP branché sur cette API
+    And la fausse API répond avec le JSON :
+      """
+      {"error":1,"status":400,"data":"invalid module key"}
+      """
+    When le client envoie "GETCONFIG inconnue"
+    Then le serveur répond "ERR invalid module key"
+    And la base n'a reçu aucun appel
+
   Scenario: une API injoignable donne une erreur explicite
     When la fausse API est arrêtée
     And le driver HTTP sauvegarde l'analyse "smoke" "2026-01-01T00:00:00" "1"

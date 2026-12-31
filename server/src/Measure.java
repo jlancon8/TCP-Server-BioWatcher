@@ -1,18 +1,19 @@
 import org.bson.types.*;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 public class Measure {
 
     private ObjectId id;
     private String type;
-    private LocalDateTime date;
+    // exact point in time: mongo stores dates in UTC
+    private Instant date;
     private String value;
     private ObjectId module;
 
     public Measure() {}
 
-    public Measure(String type, LocalDateTime date, String value, ObjectId module) {
+    public Measure(String type, Instant date, String value, ObjectId module) {
         this.type = type;
         this.date = date;
         this.value = value;
@@ -35,11 +36,11 @@ public class Measure {
         this.type = type;
     }
 
-    public LocalDateTime getDate() {
+    public Instant getDate() {
         return date;
     }
 
-    public void setDate(LocalDateTime date) {
+    public void setDate(Instant date) {
         this.date = date;
     }
 
