@@ -49,4 +49,12 @@ pipeline {
             }
         }
     }
+
+    post {
+        // nettoyage : toujours exécuté en dernier, même si le build échoue
+        cleanup {
+            // garde .outils (outils téléchargés) pour ne pas tout retélécharger au prochain build
+            sh 'git clean -ffdxq -e .outils'
+        }
+    }
 }
